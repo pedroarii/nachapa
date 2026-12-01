@@ -54,7 +54,7 @@ describe("status handler", () => {
     expect(console.error).toHaveBeenCalled();
   });
 
-  test("queries opened connections only for the configured database", async () => {
+  test("counts opened connections of the database it is connected to", async () => {
     database.query
       .mockResolvedValueOnce({ rows: [{ server_version: "17.12" }] })
       .mockResolvedValueOnce({ rows: [{ max_connections: "100" }] })
@@ -63,10 +63,9 @@ describe("status handler", () => {
 
     await status({ method: "GET" }, response);
 
-    expect(database.query).toHaveBeenCalledWith({
-      text: expect.stringContaining("WHERE datname = $1"),
-      values: [process.env.POSTGRES_DB],
-    });
+    expect(database.query).toHaveBeenCalledWith(
+      expect.stringContaining("WHERE datname = current_database()"),
+    );
     expect(response.body.dependencies.database).toEqual({
       version: "17.12",
       max_connections: 100,
