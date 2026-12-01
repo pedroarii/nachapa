@@ -3,9 +3,12 @@
   "version": "1.0.0",
   "description": "Online ordering platform for pitdogs — Brazilian street-food trailers. Digital menu, build-your-own sandwiches with add-ons, delivery or pickup, and a real-time kitchen board.  Plataforma de pedidos online para pitdogs: cardápio digital, lanche montado com adicionais, entrega ou retirada e painel da chapa em tempo real.",
   "scripts": {
-    "dev": "next dev",
+    "dev": "npm run services:up && next dev",
     "build": "next build",
     "start": "next start",
+    "services:up": "docker compose -f infra/compose.yaml up -d",
+    "services:stop": "docker compose -f infra/compose.yaml stop",
+    "services:down": "docker compose -f infra/compose.yaml down",
     "lint:check": "prettier --check .",
     "lint:fix": "prettier --write .",
     "test": "echo \"Error: no test specified\" && exit 1"
@@ -23,6 +26,7 @@
   "homepage": "https://github.com/pedroarii/nachapa#readme",
   "dependencies": {
     "next": "^16.4.6",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

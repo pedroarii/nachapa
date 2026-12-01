@@ -1,0 +1,10 @@
+name: nachapa
+
+services:
+  database:
+    container_name: "nachapa-postgres-dev"
+    image: "postgres:17-alpine"
+    env_file:
+      - ../.env.development
+    ports:
+      - "5432:5432"
