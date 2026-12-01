@@ -136,6 +136,7 @@
 }
 
 .card {
+  position: relative;
   display: flex;
   gap: 0.9rem;
   align-items: stretch;
@@ -151,6 +152,34 @@
 .card:hover {
   border-color: var(--line-strong);
   box-shadow: var(--shadow-soft);
+}
+
+.card:has(.cardButton:focus-visible) {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+.cardButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.cardButton:focus-visible {
+  outline: none;
+}
+
+/* O botão do nome cobre o cartão inteiro, então qualquer toque abre o produto. */
+.cardButton::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
 }
 
 .cardBody {
