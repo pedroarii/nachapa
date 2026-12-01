@@ -16,7 +16,14 @@ export async function getServerSideProps({ res }) {
       "public, s-maxage=60, stale-while-revalidate=600",
     );
 
-    return { props: { store: { slug, name }, categories } };
+    return {
+      props: {
+        store: { slug, name },
+        categories,
+        // Sacola e pedido só aparecem onde o pagamento já pode ser testado (Preview/dev).
+        orderingEnabled: process.env.ORDERING_ENABLED === "true",
+      },
+    };
   } catch (error) {
     if (error instanceof NotFoundError) {
       return { notFound: true };

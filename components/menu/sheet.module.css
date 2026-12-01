@@ -291,3 +291,53 @@ li:last-child > .option,
   background: var(--ink-soft);
   cursor: not-allowed;
 }
+
+.emptyCart {
+  padding: 2rem 0;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.lines {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.lineText {
+  min-width: 0;
+}
+
+.lineName {
+  font-weight: 700;
+}
+
+.lineDetail {
+  margin-top: 0.15rem;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.linePrice {
+  margin-top: 0.3rem;
+  font-weight: 600;
+}
+
+.cartTotal {
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem 0 0.5rem;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
