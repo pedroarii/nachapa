@@ -1,21 +1,25 @@
 :root {
-  --red: #9b0a0a;
+  --red: #b3120f;
   --red-deep: #6b0505;
+  --red-soft: #fde8e7;
   --yellow: #ffe81a;
-  --yellow-soft: #fff4a3;
-  --paper: #fff8e7;
-  --ink: #1c0b06;
-  --ink-soft: #5a4038;
+  --yellow-strong: #e6c800;
+  --yellow-soft: #fffbe0;
+  --surface: #fff;
+  --page: #f3f4f6;
+  --line: #e5e7eb;
+  --line-strong: #d1d5db;
+  --ink: #1f2328;
+  --ink-soft: #6b7280;
 
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.125rem;
-  --text-hero: clamp(2.6rem, 1.6rem + 5vw, 4.75rem);
-  --text-section: clamp(1.75rem, 1.3rem + 2vw, 2.5rem);
+  --text-hero: clamp(1.35rem, 1rem + 1.6vw, 2rem);
+  --text-section: clamp(1.25rem, 1.1rem + 0.8vw, 1.6rem);
 
-  --border: 2.5px solid var(--ink);
-  --shadow-hard: 4px 4px 0 var(--ink);
-  --radius-card: 14px;
+  --shadow-soft: 0 4px 14px rgb(0 0 0 / 8%);
+  --radius-card: 10px;
   --radius-pill: 999px;
 
   --duration-fast: 140ms;
@@ -35,7 +39,7 @@ html {
 
 body {
   margin: 0;
-  background: var(--paper);
+  background: var(--page);
   color: var(--ink);
   font-family: var(--font-body), system-ui, sans-serif;
   font-size: var(--text-base);
@@ -56,9 +60,8 @@ img {
 }
 
 :focus-visible {
-  outline: 3px solid var(--yellow);
-  outline-offset: 3px;
-  box-shadow: 0 0 0 6px var(--ink);
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
