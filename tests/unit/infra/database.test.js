@@ -39,18 +39,26 @@ describe("database.query", () => {
     expect(client.end).toHaveBeenCalledTimes(1);
   });
 
-  test("uses the connection settings from the environment", async () => {
+  test("connects using the DATABASE_URL connection string", async () => {
     getClient().query.mockResolvedValue({ rows: [] });
     jest.clearAllMocks();
 
     await database.query("SELECT 1;");
 
     expect(Client).toHaveBeenCalledWith({
-      host: process.env.POSTGRES_HOST,
-      port: process.env.POSTGRES_PORT,
-      user: process.env.POSTGRES_USER,
-      database: process.env.POSTGRES_DB,
-      password: process.env.POSTGRES_PASSWORD,
+      connectionString: process.env.DATABASE_URL,
     });
+  });
+
+  test("fails fast when DATABASE_URL is not set", async () => {
+    const databaseUrl = process.env.DATABASE_URL;
+    delete process.env.DATABASE_URL;
+
+    try {
+      await expect(database.query("SELECT 1;")).rejects.toThrow("DATABASE_URL");
+      expect(Client).not.toHaveBeenCalled();
+    } finally {
+      process.env.DATABASE_URL = databaseUrl;
+    }
   });
 });

@@ -22,10 +22,9 @@ async function status(request, response) {
 async function getDatabaseStatus() {
   const versionResult = await database.query("SHOW server_version;");
   const maxConnectionsResult = await database.query("SHOW max_connections;");
-  const openedConnectionsResult = await database.query({
-    text: "SELECT count(*)::int FROM pg_stat_activity WHERE datname = $1;",
-    values: [process.env.POSTGRES_DB],
-  });
+  const openedConnectionsResult = await database.query(
+    "SELECT count(*)::int FROM pg_stat_activity WHERE datname = current_database();",
+  );
 
   return {
     version: versionResult.rows[0].server_version,
