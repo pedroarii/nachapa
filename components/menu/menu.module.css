@@ -1,0 +1,268 @@
+/* Cartaz de lanchonete: vermelho e amarelo chapados, contorno grosso e sombra dura. */
+
+.header {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--red);
+  /* Retícula de pontos, como impressão de cartaz barato. */
+  background-image: radial-gradient(var(--red-deep) 1.2px, transparent 1.3px);
+  background-size: 10px 10px;
+  color: var(--paper);
+  border-bottom: var(--border);
+}
+
+.headerInner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 1.75rem;
+}
+
+.logo {
+  flex-shrink: 0;
+  width: clamp(5rem, 4rem + 6vw, 8rem);
+  height: auto;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: var(--shadow-hard);
+  transform: rotate(-6deg);
+}
+
+.storeName {
+  font-family: var(--font-display), "Arial Black", sans-serif;
+  font-size: var(--text-hero);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+  color: var(--yellow);
+  -webkit-text-stroke: 2px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 var(--ink);
+}
+
+.tagline {
+  margin-top: 0.6rem;
+  max-width: 26ch;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.notice {
+  padding: 0.55rem 1rem;
+  background: var(--ink);
+  color: var(--yellow);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--yellow);
+  border-bottom: var(--border);
+}
+
+.navList {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0.7rem 1rem;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.navLink {
+  display: block;
+  padding: 0.4rem 0.9rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: 2px 2px 0 var(--ink);
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast);
+}
+
+.navLink:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.navLink:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.navLink[aria-current] {
+  background: var(--red);
+  color: var(--yellow);
+}
+
+.main {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0.5rem 1rem 3rem;
+}
+
+.section {
+  padding-top: 2.25rem;
+  scroll-margin-top: 4rem;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+}
+
+.sectionTitle {
+  font-family: var(--font-display), "Arial Black", sans-serif;
+  font-size: var(--text-section);
+  font-weight: 400;
+  line-height: 1;
+  color: var(--red);
+}
+
+.count {
+  flex-shrink: 0;
+  padding: 0.15rem 0.55rem;
+  border: 2px solid var(--ink);
+  background: var(--yellow);
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+}
+
+.grid {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 48rem) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem;
+  }
+}
+
+.card {
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
+  padding: 0.9rem;
+  background: #fff;
+  border: var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-hard);
+}
+
+.cardBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  align-self: stretch;
+}
+
+.productName {
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.description {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.cardFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: auto;
+  padding-top: 0.4rem;
+}
+
+.price {
+  padding: 0.1rem 0.55rem;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--yellow);
+  font-size: 1.05rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.tag {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.tagAlert {
+  padding: 0.05rem 0.45rem;
+  border: 2px solid var(--red);
+  border-radius: var(--radius-pill);
+  color: var(--red);
+  text-transform: uppercase;
+}
+
+.photo {
+  flex-shrink: 0;
+  width: 6.5rem;
+  height: 6.5rem;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--yellow-soft);
+}
+
+.photoEmpty {
+  display: grid;
+  place-items: center;
+  background: var(--red);
+  color: var(--yellow);
+  font-family: var(--font-display), "Arial Black", sans-serif;
+  font-size: 1.6rem;
+}
+
+.empty {
+  padding: 4rem 1rem;
+  text-align: center;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.footer {
+  padding: 2rem 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  text-align: center;
+  font-size: var(--text-sm);
+}
+
+.footerName {
+  font-family: var(--font-display), "Arial Black", sans-serif;
+  font-size: 1.5rem;
+  color: var(--yellow);
+}
