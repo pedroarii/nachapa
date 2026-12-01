@@ -1,13 +1,7 @@
-import { Archivo, Luckiest_Guy } from "next/font/google";
+import { Rubik } from "next/font/google";
 import "styles/globals.css";
 
-const display = Luckiest_Guy({
-  weight: "400",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const body = Archivo({
+const body = Rubik({
   subsets: ["latin"],
   display: "swap",
 });
@@ -17,7 +11,6 @@ export default function App({ Component, pageProps }) {
     <>
       <style jsx global>{`
         :root {
-          --font-display: ${display.style.fontFamily};
           --font-body: ${body.style.fontFamily};
         }
       `}</style>

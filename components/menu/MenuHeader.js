@@ -3,7 +3,8 @@ import styles from "./menu.module.css";
 export default function MenuHeader({ store }) {
   return (
     <header className={styles.header}>
-      <div className={styles.headerInner}>
+      <div className={styles.cover} aria-hidden="true" />
+      <div className={styles.storeInfo}>
         <img
           className={styles.logo}
           src={`/stores/${store.slug}/logo.webp`}
@@ -12,11 +13,9 @@ export default function MenuHeader({ store }) {
           height={200}
           fetchPriority="high"
         />
-        <div>
+        <div className={styles.storeText}>
           <h1 className={styles.storeName}>{store.name}</h1>
-          <p className={styles.tagline}>
-            Lanche grande, na chapa, pra quem come de verdade.
-          </p>
+          <p className={styles.storeMeta}>Entrega e retirada no balcão</p>
         </div>
       </div>
       <p className={styles.notice}>

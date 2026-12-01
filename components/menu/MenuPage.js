@@ -19,7 +19,7 @@ export default function MenuPage({ store, categories }) {
           name="description"
           content={`Cardápio do ${store.name}: sanduíches, batatas, bebidas e sobremesas.`}
         />
-        <meta name="theme-color" content="#9b0a0a" />
+        <meta name="theme-color" content="#b3120f" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
 
@@ -40,18 +40,12 @@ export default function MenuPage({ store, categories }) {
                 className={styles.section}
                 aria-labelledby={`${sectionId(category)}-titulo`}
               >
-                <div className={styles.sectionHead}>
-                  <h2
-                    id={`${sectionId(category)}-titulo`}
-                    className={styles.sectionTitle}
-                  >
-                    {category.name}
-                  </h2>
-                  <span className={styles.count}>
-                    {category.products.length}{" "}
-                    {category.products.length === 1 ? "item" : "itens"}
-                  </span>
-                </div>
+                <h2
+                  id={`${sectionId(category)}-titulo`}
+                  className={styles.sectionTitle}
+                >
+                  {category.name}
+                </h2>
                 <div className={styles.grid}>
                   {category.products.map((product, productIndex) => (
                     <ProductCard
