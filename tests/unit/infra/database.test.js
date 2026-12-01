@@ -62,3 +62,40 @@ describe("database.query", () => {
     }
   });
 });
+
+describe("database.transaction", () => {
+  test("commits and returns what the callback returns", async () => {
+    const client = getClient();
+    client.query.mockResolvedValue({ rows: [] });
+
+    const result = await database.transaction(async (tx) => {
+      await tx.query("INSERT 1;");
+      return "pronto";
+    });
+
+    expect(result).toBe("pronto");
+    expect(client.query.mock.calls.map(([sql]) => sql)).toEqual([
+      "BEGIN;",
+      "INSERT 1;",
+      "COMMIT;",
+    ]);
+    expect(client.end).toHaveBeenCalledTimes(1);
+  });
+
+  test("rolls back and rethrows when the callback fails", async () => {
+    const client = getClient();
+    client.query.mockResolvedValue({ rows: [] });
+
+    await expect(
+      database.transaction(async () => {
+        throw new Error("falhou no meio");
+      }),
+    ).rejects.toThrow("falhou no meio");
+
+    expect(client.query.mock.calls.map(([sql]) => sql)).toEqual([
+      "BEGIN;",
+      "ROLLBACK;",
+    ]);
+    expect(client.end).toHaveBeenCalledTimes(1);
+  });
+});
