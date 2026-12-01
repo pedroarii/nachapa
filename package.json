@@ -16,7 +16,7 @@
     "lint:fix": "prettier --write .",
     "test": "npm run services:up && concurrently -n next,jest --hide next -k -s command-jest \"next dev\" \"jest --runInBand --verbose\"",
     "test:watch": "jest --watchAll --runInBand --verbose",
-    "test:unit": "jest tests/unit --coverage --collectCoverageFrom=infra/**/*.js --collectCoverageFrom=pages/api/**/*.js --collectCoverageFrom=!infra/migrator.js --collectCoverageFrom=!infra/scripts/**"
+    "test:unit": "jest tests/unit --coverage --collectCoverageFrom=infra/**/*.js --collectCoverageFrom=pages/api/**/*.js --collectCoverageFrom=pages/index.js --collectCoverageFrom=lib/**/*.js --collectCoverageFrom=!infra/migrator.js --collectCoverageFrom=!infra/migrations/** --collectCoverageFrom=!infra/scripts/**"
   },
   "repository": {
     "type": "git",
