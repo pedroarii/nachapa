@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import database from "infra/database.js";
+import orchestrator from "tests/orchestrator.js";
 
 const execFileAsync = promisify(execFile);
 const FIXTURE_MIGRATIONS_DIR = "tests/fixtures/migrations";
@@ -24,6 +25,10 @@ async function tableExists(tableName) {
   });
   return result.rows[0].exists;
 }
+
+beforeAll(async () => {
+  await orchestrator.waitForAllServices();
+});
 
 beforeEach(async () => {
   await database.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
