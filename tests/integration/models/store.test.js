@@ -42,6 +42,7 @@ describe("store.create", () => {
       name: "Pitdog do Zé",
       status: "active",
       order_counter: 0,
+      delivery_min_order_cents: 0,
       created_at: expect.any(Date),
       updated_at: expect.any(Date),
     });
