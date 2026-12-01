@@ -5,15 +5,18 @@
   "scripts": {
     "dev": "npm run services:up && next dev",
     "build": "next build",
+    "vercel-build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON infra/scripts/migrate.js && next build",
     "start": "next start",
     "services:up": "docker compose -f infra/compose.yaml up -d",
     "services:stop": "docker compose -f infra/compose.yaml stop",
     "services:down": "docker compose -f infra/compose.yaml down",
+    "migrations:create": "node-pg-migrate --migrations-dir infra/migrations create",
+    "migrations:up": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.development infra/scripts/migrate.js",
     "lint:check": "prettier --check .",
     "lint:fix": "prettier --write .",
     "test": "npm run services:up && concurrently -n next,jest --hide next -k -s command-jest \"next dev\" \"jest --runInBand --verbose\"",
     "test:watch": "jest --watchAll --runInBand --verbose",
-    "test:unit": "jest tests/unit --coverage --collectCoverageFrom=infra/**/*.js --collectCoverageFrom=pages/api/**/*.js"
+    "test:unit": "jest tests/unit --coverage --collectCoverageFrom=infra/**/*.js --collectCoverageFrom=pages/api/**/*.js --collectCoverageFrom=!infra/migrator.js --collectCoverageFrom=!infra/scripts/**"
   },
   "repository": {
     "type": "git",
@@ -28,6 +31,7 @@
   "homepage": "https://github.com/pedroarii/nachapa#readme",
   "dependencies": {
     "next": "^16.4.6",
+    "node-pg-migrate": "^9.0.0",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
