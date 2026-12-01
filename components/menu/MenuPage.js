@@ -1,5 +1,8 @@
 import Head from "next/head";
 import { useState } from "react";
+import { useCart } from "hooks/useCart.js";
+import CartBar from "./CartBar.js";
+import CartSheet from "./CartSheet.js";
 import CategoryNav, { sectionId } from "./CategoryNav.js";
 import MenuHeader from "./MenuHeader.js";
 import ProductCard from "./ProductCard.js";
@@ -8,8 +11,16 @@ import styles from "./menu.module.css";
 
 const EAGER_IMAGES = 2;
 
-export default function MenuPage({ store, categories }) {
+export default function MenuPage({ store, categories, orderingEnabled }) {
   const [openProduct, setOpenProduct] = useState(null);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const cart = useCart(store.slug, categories);
+  const showCart = orderingEnabled && cart.summary.count > 0;
+
+  function handleAdd(product, item) {
+    cart.add(product, item);
+    setOpenProduct(null);
+  }
   const visibleCategories = categories.filter(
     (category) => category.products.length > 0,
   );
@@ -26,7 +37,7 @@ export default function MenuPage({ store, categories }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
 
-      <MenuHeader store={store} />
+      <MenuHeader store={store} orderingEnabled={orderingEnabled} />
 
       {visibleCategories.length === 0 ? (
         <main className={styles.empty}>
@@ -35,7 +46,9 @@ export default function MenuPage({ store, categories }) {
       ) : (
         <>
           <CategoryNav categories={visibleCategories} />
-          <main className={styles.main}>
+          <main
+            className={`${styles.main} ${showCart ? styles.mainWithCart : ""}`}
+          >
             {visibleCategories.map((category, categoryIndex) => (
               <section
                 key={category.id}
@@ -69,8 +82,17 @@ export default function MenuPage({ store, categories }) {
         <ProductSheet
           key={openProduct.id}
           product={openProduct}
+          onAdd={orderingEnabled ? handleAdd : undefined}
           onClose={() => setOpenProduct(null)}
         />
+      )}
+
+      {showCart && (
+        <CartBar summary={cart.summary} onOpen={() => setIsCartOpen(true)} />
+      )}
+
+      {orderingEnabled && isCartOpen && (
+        <CartSheet cart={cart} onClose={() => setIsCartOpen(false)} />
       )}
 
       <footer className={styles.footer}>

@@ -16,6 +16,7 @@ beforeEach(() => {
 
 describe("home page getServerSideProps", () => {
   test("loads the XGordo menu and passes only public store fields", async () => {
+    delete process.env.ORDERING_ENABLED;
     store.findOneBySlug.mockResolvedValue({
       id: "store-id",
       slug: "xgordo",
@@ -34,9 +35,37 @@ describe("home page getServerSideProps", () => {
       props: {
         store: { slug: "xgordo", name: "X Gordo Express" },
         categories: [{ id: "c1", name: "Lanches", products: [] }],
+        orderingEnabled: false,
       },
     });
   });
+
+  test.each([
+    ["true", true],
+    ["false", false],
+    [undefined, false],
+  ])(
+    "turns ordering on only when ORDERING_ENABLED is %p",
+    async (value, expected) => {
+      const original = process.env.ORDERING_ENABLED;
+      if (value === undefined) delete process.env.ORDERING_ENABLED;
+      else process.env.ORDERING_ENABLED = value;
+      store.findOneBySlug.mockResolvedValue({
+        id: "s",
+        slug: "xgordo",
+        name: "X",
+      });
+      menu.getMenu.mockResolvedValue([]);
+
+      try {
+        const { props } = await getServerSideProps(createContext());
+        expect(props.orderingEnabled).toBe(expected);
+      } finally {
+        if (original === undefined) delete process.env.ORDERING_ENABLED;
+        else process.env.ORDERING_ENABLED = original;
+      }
+    },
+  );
 
   test("lets the CDN cache the page for a short time", async () => {
     store.findOneBySlug.mockResolvedValue({
