@@ -30,8 +30,7 @@ async function createBurgerWithExtras(storeId) {
   });
   const extras = await menu.createOptionGroup(storeId, {
     name: "Adicionais",
-    minSelect: 0,
-    maxSelect: 5,
+    allowRepeat: true,
   });
   await menu.createOption(storeId, {
     optionGroupId: extras.id,
@@ -41,6 +40,8 @@ async function createBurgerWithExtras(storeId) {
   await menu.attachOptionGroup(storeId, {
     productId: product.id,
     optionGroupId: extras.id,
+    minSelect: 0,
+    maxSelect: 5,
   });
   return { category, product, extras };
 }
@@ -61,12 +62,15 @@ describe("menu.getMenu", () => {
             name: "X-Gordo",
             description: "Pão, dois hambúrgueres e queijo",
             price_cents: 3290,
+            image_url: null,
+            pickup_only: false,
             option_groups: [
               {
                 id: expect.any(String),
                 name: "Adicionais",
                 min_select: 0,
                 max_select: 5,
+                allow_repeat: true,
                 options: [
                   { id: expect.any(String), name: "Bacon", price_cents: 500 },
                 ],
@@ -88,6 +92,49 @@ describe("menu.getMenu", () => {
       "Lanches",
       "Bebidas",
     ]);
+  });
+
+  test("uses the limits of each product for the same option group", async () => {
+    const { category, extras } = await createBurgerWithExtras(storeA.id);
+    const bigBurger = await menu.createProduct(storeA.id, {
+      categoryId: category.id,
+      name: "X-Gigante",
+      priceCents: 4000,
+    });
+    await menu.attachOptionGroup(storeA.id, {
+      productId: bigBurger.id,
+      optionGroupId: extras.id,
+      minSelect: 1,
+      maxSelect: 10,
+    });
+
+    const [{ products }] = await menu.getMenu(storeA.id);
+    const limits = Object.fromEntries(
+      products.map(({ name, option_groups: [group] }) => [
+        name,
+        [group.min_select, group.max_select],
+      ]),
+    );
+
+    expect(limits).toEqual({ "X-Gigante": [1, 10], "X-Gordo": [0, 5] });
+  });
+
+  test("returns the image and the pickup-only flag of a product", async () => {
+    const category = await menu.createCategory(storeA.id, { name: "Bebidas" });
+    await menu.createProduct(storeA.id, {
+      categoryId: category.id,
+      name: "Coca-Cola 1L",
+      priceCents: 1200,
+      imageUrl: "/stores/xgordo/coca-1l.jpg",
+      pickupOnly: true,
+    });
+
+    const [{ products }] = await menu.getMenu(storeA.id);
+
+    expect(products[0]).toMatchObject({
+      image_url: "/stores/xgordo/coca-1l.jpg",
+      pickup_only: true,
+    });
   });
 
   test("hides unavailable products", async () => {
@@ -168,18 +215,41 @@ describe("validation", () => {
     [2, 1],
     [0, 0],
     [-1, 1],
+    [0, 1.5],
   ])(
-    "rejects an option group with minSelect %p and maxSelect %p",
+    "rejects attaching with minSelect %p and maxSelect %p",
     async (minSelect, maxSelect) => {
+      const { product } = await createBurgerWithExtras(storeA.id);
+      const meats = await menu.createOptionGroup(storeA.id, { name: "Carne" });
+
       await expect(
-        menu.createOptionGroup(storeA.id, {
-          name: "Pão",
+        menu.attachOptionGroup(storeA.id, {
+          productId: product.id,
+          optionGroupId: meats.id,
           minSelect,
           maxSelect,
         }),
       ).rejects.toBeInstanceOf(ValidationError);
     },
   );
+
+  test.each([
+    "javascript:alert(1)",
+    "http://inseguro.com/a.jpg",
+    "foto.jpg",
+    42,
+  ])("rejects the image url %p", async (imageUrl) => {
+    const category = await menu.createCategory(storeA.id, { name: "X" });
+
+    await expect(
+      menu.createProduct(storeA.id, {
+        categoryId: category.id,
+        name: "Lanche",
+        priceCents: 1000,
+        imageUrl,
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
 
   test("rejects an empty name", async () => {
     await expect(
