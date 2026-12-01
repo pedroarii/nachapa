@@ -10,11 +10,19 @@ function initials(name) {
     .toUpperCase();
 }
 
-export default function ProductCard({ product, eager }) {
+export default function ProductCard({ product, eager, onOpen }) {
   return (
     <article className={styles.card}>
       <div className={styles.cardBody}>
-        <h3 className={styles.productName}>{product.name}</h3>
+        <h3 className={styles.productName}>
+          <button
+            type="button"
+            className={styles.cardButton}
+            onClick={() => onOpen(product)}
+          >
+            {product.name}
+          </button>
+        </h3>
         {product.description && (
           <p className={styles.description}>{product.description}</p>
         )}

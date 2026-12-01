@@ -1,12 +1,15 @@
 import Head from "next/head";
+import { useState } from "react";
 import CategoryNav, { sectionId } from "./CategoryNav.js";
 import MenuHeader from "./MenuHeader.js";
 import ProductCard from "./ProductCard.js";
+import ProductSheet from "./ProductSheet.js";
 import styles from "./menu.module.css";
 
 const EAGER_IMAGES = 2;
 
 export default function MenuPage({ store, categories }) {
+  const [openProduct, setOpenProduct] = useState(null);
   const visibleCategories = categories.filter(
     (category) => category.products.length > 0,
   );
@@ -52,6 +55,7 @@ export default function MenuPage({ store, categories }) {
                       key={product.id}
                       product={product}
                       eager={categoryIndex === 0 && productIndex < EAGER_IMAGES}
+                      onOpen={setOpenProduct}
                     />
                   ))}
                 </div>
@@ -59,6 +63,14 @@ export default function MenuPage({ store, categories }) {
             ))}
           </main>
         </>
+      )}
+
+      {openProduct && (
+        <ProductSheet
+          key={openProduct.id}
+          product={openProduct}
+          onClose={() => setOpenProduct(null)}
+        />
       )}
 
       <footer className={styles.footer}>
