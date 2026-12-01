@@ -17,7 +17,7 @@ describe("store.findOneBySlug", () => {
 
     expect(xgordo).toMatchObject({
       slug: "xgordo",
-      name: "XGordo",
+      name: "X Gordo Express",
       status: "active",
     });
   });
