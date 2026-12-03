@@ -1,5 +1,6 @@
 import database from "infra/database.js";
 import { ValidationError } from "infra/errors.js";
+import delivery from "models/delivery.js";
 import menu from "models/menu.js";
 import order from "models/order.js";
 import store from "models/store.js";
@@ -11,6 +12,7 @@ let lanche;
 let coca;
 let carne;
 let adicionais;
+let novoMundo;
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -22,6 +24,13 @@ beforeEach(async () => {
   storeA = await store.create({ slug: "loja-a", name: "Loja A" });
   storeB = await store.create({ slug: "loja-b", name: "Loja B" });
   ({ lanche, coca, carne, adicionais } = await createMenu(storeA.id));
+  novoMundo = await delivery.createZone(storeA.id, {
+    name: "Jardim Novo Mundo",
+    detail: "até a quadra 90",
+    city: "Goiânia",
+    state: "GO",
+    feeCents: 500,
+  });
 });
 
 async function createMenu(storeId) {
@@ -88,10 +97,33 @@ function lancheLine(fields = {}) {
   };
 }
 
+function address(fields = {}) {
+  return {
+    cep: "74705-010",
+    street: "Rua 12",
+    number: "34",
+    complement: "",
+    neighborhood: "Jardim Novo Mundo",
+    city: "Goiânia",
+    state: "GO",
+    zoneId: novoMundo.id,
+    ...fields,
+  };
+}
+
+function deliveryOrder(fields = {}) {
+  return pickupOrder({
+    fulfillment: "delivery",
+    deliveryAddress: address(),
+    ...fields,
+  });
+}
+
 function pickupOrder(fields = {}) {
   return {
     customerName: "Maria",
     customerPhone: "62999998888",
+    customerCpf: "529.982.247-25",
     fulfillment: "pickup",
     items: [lancheLine()],
     ...fields,
@@ -109,7 +141,10 @@ describe("order.create", () => {
       fulfillment: "pickup",
       customer_name: "Maria",
       customer_phone: "62999998888",
+      customer_cpf: "52998224725",
       delivery_address: null,
+      delivery_cep: null,
+      delivery_zone_name: null,
       subtotal_cents: 6400,
       delivery_fee_cents: 0,
       total_cents: 6400,
@@ -171,18 +206,43 @@ describe("order.create", () => {
     expect(otherStore.number).toBe(1);
   });
 
-  test("delivers to the given address", async () => {
+  test("delivers to the chosen zone and charges its fee", async () => {
     const created = await order.create(
       storeA.id,
-      pickupOrder({
-        fulfillment: "delivery",
-        deliveryAddress: "  Rua 1, 100, Centro  ",
-      }),
+      deliveryOrder({ deliveryAddress: address({ complement: " casa 2 " }) }),
     );
 
     expect(created).toMatchObject({
       fulfillment: "delivery",
-      delivery_address: "Rua 1, 100, Centro",
+      delivery_address:
+        "Rua 12, 34 - casa 2 - Jardim Novo Mundo - Goiânia/GO - CEP 74705-010",
+      delivery_cep: "74705010",
+      delivery_zone_name: "Jardim Novo Mundo (até a quadra 90)",
+      subtotal_cents: 6400,
+      delivery_fee_cents: 500,
+      total_cents: 6900,
+    });
+  });
+
+  test("leaves the complement out of the address when there is none", async () => {
+    const created = await order.create(storeA.id, deliveryOrder());
+
+    expect(created.delivery_address).toBe(
+      "Rua 12, 34 - Jardim Novo Mundo - Goiânia/GO - CEP 74705-010",
+    );
+  });
+
+  test("ignores the delivery address on pickup", async () => {
+    const created = await order.create(
+      storeA.id,
+      pickupOrder({ deliveryAddress: address() }),
+    );
+
+    expect(created).toMatchObject({
+      delivery_address: null,
+      delivery_cep: null,
+      delivery_zone_name: null,
+      delivery_fee_cents: 0,
     });
   });
 
@@ -227,9 +287,7 @@ describe("order.create", () => {
 
     test("a pickup-only product for delivery", () =>
       expectRejected(
-        pickupOrder({
-          fulfillment: "delivery",
-          deliveryAddress: "Rua 1",
+        deliveryOrder({
           items: [{ productId: coca.id, selection: {}, quantity: 1 }],
         }),
         "Coca-Cola 1L é vendida só para retirada no balcão.",
@@ -243,13 +301,58 @@ describe("order.create", () => {
 
     test("delivery without an address", () =>
       expectRejected(
-        pickupOrder({ fulfillment: "delivery", deliveryAddress: "  " }),
+        deliveryOrder({ deliveryAddress: undefined }),
         "Informe o endereço de entrega.",
       ));
+
+    test("a zone from another store", async () => {
+      const otherZone = await delivery.createZone(storeB.id, {
+        name: "Setor Bueno",
+        city: "Goiânia",
+        state: "GO",
+        feeCents: 100,
+      });
+
+      await expectRejected(
+        deliveryOrder({ deliveryAddress: address({ zoneId: otherZone.id }) }),
+        "Escolha o bairro da entrega.",
+      );
+    });
+
+    test("a zone the store no longer serves", async () => {
+      await database.query({
+        text: "UPDATE delivery_zones SET is_active = false WHERE id = $1;",
+        values: [novoMundo.id],
+      });
+
+      await expectRejected(deliveryOrder(), "Escolha o bairro da entrega.");
+    });
+
+    test.each([
+      [{ zoneId: "nao-e-uuid" }, "Escolha o bairro da entrega."],
+      [{ zoneId: undefined }, "Escolha o bairro da entrega."],
+      [{ cep: "7470" }, "Informe um CEP com 8 números."],
+      [{ street: " " }, "Informe a rua."],
+      [{ street: "R".repeat(121) }, "Informe a rua."],
+      [{ number: "" }, "Informe o número da casa."],
+      [{ number: "1".repeat(21) }, "Informe o número da casa."],
+      [
+        { complement: "c".repeat(81) },
+        "O complemento tem no máximo 80 letras.",
+      ],
+      [{ neighborhood: "B".repeat(121) }, "Informe o bairro."],
+    ])("an invalid address %p", (fields, message) =>
+      expectRejected(
+        deliveryOrder({ deliveryAddress: address(fields) }),
+        message,
+      ),
+    );
 
     test.each([
       [{ customerName: " " }, "Informe seu nome."],
       [{ customerPhone: "1234" }, "Informe um telefone com DDD."],
+      [{ customerCpf: "529.982.247-24" }, "Informe um CPF válido."],
+      [{ customerCpf: undefined }, "Informe um CPF válido."],
       [{ fulfillment: "drone" }, "Escolha entrega ou retirada."],
       [{ items: "lixo" }, "A sacola está vazia."],
     ])("invalid input %p", (fields, message) =>

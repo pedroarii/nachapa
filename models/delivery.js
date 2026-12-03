@@ -87,6 +87,21 @@ async function findZones(storeId, { neighborhood, city }) {
   return result.rows;
 }
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Bairro escolhido no checkout: só vale se for desta loja e estiver ativo.
+async function findActiveZone(storeId, zoneId) {
+  if (typeof zoneId !== "string" || !UUID_PATTERN.test(zoneId)) return null;
+
+  const result = await database.query({
+    text: `SELECT ${COLUMNS} FROM delivery_zones
+           WHERE store_id = $1 AND id = $2 AND is_active;`,
+    values: [storeId, zoneId],
+  });
+  return result.rows[0] ?? null;
+}
+
 async function listZones(storeId) {
   const result = await database.query({
     text: `SELECT ${COLUMNS} FROM delivery_zones
@@ -98,6 +113,7 @@ async function listZones(storeId) {
 
 const delivery = {
   createZone,
+  findActiveZone,
   findZones,
   listZones,
 };

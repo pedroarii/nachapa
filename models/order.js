@@ -1,14 +1,15 @@
 import database from "infra/database.js";
 import { ValidationError } from "infra/errors.js";
 import { indexProducts } from "lib/cart.js";
+import { normalizeCpf } from "lib/cpf.js";
 import { itemTotalCents, validateItem } from "lib/item.js";
+import delivery from "models/delivery.js";
 import menu from "models/menu.js";
 
 const MAX_LINES = 30;
 const PHONE_PATTERN = /^[0-9]{10,13}$/;
 const FULFILLMENTS = ["pickup", "delivery"];
-// Taxa fixa provisória até o dono definir a regra de entrega.
-const DELIVERY_FEE_CENTS = 0;
+const CEP_PATTERN = /^\d{5}-?\d{3}$/;
 
 function text(value) {
   return typeof value === "string" ? value.trim() : "";
@@ -17,12 +18,12 @@ function text(value) {
 function validateCustomer({
   customerName,
   customerPhone,
+  customerCpf,
   fulfillment,
-  deliveryAddress,
 }) {
   const name = text(customerName);
   const phone = text(customerPhone).replace(/\D/g, "");
-  const address = text(deliveryAddress);
+  const cpf = normalizeCpf(customerCpf);
 
   if (name.length === 0 || name.length > 120) {
     throw new ValidationError("Informe seu nome.");
@@ -30,18 +31,91 @@ function validateCustomer({
   if (!PHONE_PATTERN.test(phone)) {
     throw new ValidationError("Informe um telefone com DDD.");
   }
+  if (!cpf) {
+    throw new ValidationError("Informe um CPF válido.");
+  }
   if (!FULFILLMENTS.includes(fulfillment)) {
     throw new ValidationError("Escolha entrega ou retirada.");
   }
-  if (fulfillment === "delivery" && (!address || address.length > 300)) {
+
+  return { name, phone, cpf, fulfillment };
+}
+
+function validateAddress(input) {
+  if (typeof input !== "object" || input === null) {
     throw new ValidationError("Informe o endereço de entrega.");
+  }
+  const cep = text(input.cep);
+  const street = text(input.street);
+  const number = text(input.number);
+  const complement = text(input.complement);
+  const neighborhood = text(input.neighborhood);
+
+  if (!CEP_PATTERN.test(cep)) {
+    throw new ValidationError("Informe um CEP com 8 números.");
+  }
+  if (!street || street.length > 120) {
+    throw new ValidationError("Informe a rua.");
+  }
+  if (!number || number.length > 20) {
+    throw new ValidationError("Informe o número da casa.");
+  }
+  if (complement.length > 80) {
+    throw new ValidationError("O complemento tem no máximo 80 letras.");
+  }
+  if (neighborhood.length > 120) {
+    throw new ValidationError("Informe o bairro.");
   }
 
   return {
-    name,
-    phone,
-    fulfillment,
-    address: fulfillment === "delivery" ? address : null,
+    cep: cep.replace("-", ""),
+    street,
+    number,
+    complement,
+    neighborhood,
+    zoneId: input.zoneId,
+  };
+}
+
+function zoneLabel(zone) {
+  return zone.detail ? `${zone.name} (${zone.detail})` : zone.name;
+}
+
+function formatAddress(address, zone) {
+  const cep = `${address.cep.slice(0, 5)}-${address.cep.slice(5)}`;
+  return [
+    `${address.street}, ${address.number}`,
+    address.complement,
+    address.neighborhood || zone.name,
+    `${zone.city}/${zone.state}`,
+    `CEP ${cep}`,
+  ]
+    .filter(Boolean)
+    .join(" - ");
+}
+
+// A taxa vem do bairro cadastrado pela loja, nunca do que o navegador mandou.
+async function resolveDelivery(storeId, fulfillment, rawAddress) {
+  if (fulfillment !== "delivery") {
+    return {
+      address: null,
+      cep: null,
+      zoneId: null,
+      zoneName: null,
+      feeCents: 0,
+    };
+  }
+
+  const address = validateAddress(rawAddress);
+  const zone = await delivery.findActiveZone(storeId, address.zoneId);
+  if (!zone) throw new ValidationError("Escolha o bairro da entrega.");
+
+  return {
+    address: formatAddress(address, zone),
+    cep: address.cep,
+    zoneId: zone.id,
+    zoneName: zoneLabel(zone),
+    feeCents: zone.fee_cents,
   };
 }
 
@@ -97,7 +171,7 @@ function buildItem(line, productsById, fulfillment) {
   };
 }
 
-async function insertOrder(client, storeId, customer, items) {
+async function insertOrder(client, storeId, customer, shipping, items) {
   const counter = await client.query({
     text: `UPDATE stores SET order_counter = order_counter + 1
            WHERE id = $1 RETURNING order_counter;`,
@@ -108,10 +182,12 @@ async function insertOrder(client, storeId, customer, items) {
   const result = await client.query({
     text: `INSERT INTO orders
              (store_id, number, fulfillment, customer_name, customer_phone,
-              delivery_address, subtotal_cents, delivery_fee_cents, total_cents)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+              customer_cpf, delivery_address, delivery_cep, delivery_zone_id,
+              delivery_zone_name, subtotal_cents, delivery_fee_cents, total_cents)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
            RETURNING id, number, status, fulfillment, customer_name,
-                     customer_phone, delivery_address, subtotal_cents,
+                     customer_phone, customer_cpf, delivery_address,
+                     delivery_cep, delivery_zone_name, subtotal_cents,
                      delivery_fee_cents, total_cents, created_at;`,
     values: [
       storeId,
@@ -119,10 +195,14 @@ async function insertOrder(client, storeId, customer, items) {
       customer.fulfillment,
       customer.name,
       customer.phone,
-      customer.address,
+      customer.cpf,
+      shipping.address,
+      shipping.cep,
+      shipping.zoneId,
+      shipping.zoneName,
       subtotal,
-      DELIVERY_FEE_CENTS,
-      subtotal + DELIVERY_FEE_CENTS,
+      shipping.feeCents,
+      subtotal + shipping.feeCents,
     ],
   });
   return result.rows[0];
@@ -175,13 +255,24 @@ async function create(storeId, input) {
     );
   }
 
+  const shipping = await resolveDelivery(
+    storeId,
+    customer.fulfillment,
+    input.deliveryAddress,
+  );
   const productsById = indexProducts(await menu.getMenu(storeId));
   const items = lines.map((line) =>
     buildItem(line, productsById, customer.fulfillment),
   );
 
   return database.transaction(async (client) => {
-    const created = await insertOrder(client, storeId, customer, items);
+    const created = await insertOrder(
+      client,
+      storeId,
+      customer,
+      shipping,
+      items,
+    );
     for (const [position, item] of items.entries()) {
       await insertItem(client, storeId, created.id, item, position);
     }
