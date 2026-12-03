@@ -16,7 +16,8 @@
     "lint:fix": "prettier --write .",
     "test": "npm run services:up && concurrently -n next,jest --hide next -k -s command-jest \"next dev\" \"jest --runInBand --verbose\"",
     "test:watch": "jest --watchAll --runInBand --verbose",
-    "test:unit": "jest tests/unit --coverage --collectCoverageFrom=infra/**/*.js --collectCoverageFrom=pages/api/**/*.js --collectCoverageFrom=pages/index.js --collectCoverageFrom=lib/**/*.js --collectCoverageFrom=!infra/migrator.js --collectCoverageFrom=!infra/migrations/** --collectCoverageFrom=!infra/scripts/**"
+    "test:unit": "jest tests/unit --coverage --collectCoverageFrom=infra/**/*.js --collectCoverageFrom=pages/api/**/*.js --collectCoverageFrom=pages/index.js --collectCoverageFrom=lib/**/*.js --collectCoverageFrom=!infra/migrator.js --collectCoverageFrom=!infra/migrations/** --collectCoverageFrom=!infra/scripts/**",
+    "test:e2e": "playwright test"
   },
   "repository": {
     "type": "git",
@@ -37,6 +38,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "async-retry": "^1.3.3",
     "concurrently": "^10.0.7",
     "dotenv": "^18.0.10",

@@ -20,6 +20,8 @@ const createJestConfig = nextJest({
 
 const jestConfig = createJestConfig({
   moduleDirectories: ["node_modules", "<rootDir>"],
+  // Os testes de ponta a ponta rodam no Playwright (npm run test:e2e).
+  testPathIgnorePatterns: ["<rootDir>/tests/e2e/"],
   testTimeout: 60000,
 });
 
