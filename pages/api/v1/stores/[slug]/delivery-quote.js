@@ -17,12 +17,17 @@ export default async function deliveryQuote(request, response) {
       request.query.slug,
     );
     const address = await cep.lookup(request.query.cep);
-    const zone = await delivery.findZone(id, address);
+    const zones = await delivery.findZones(id, address);
 
     response.setHeader("Cache-Control", CACHE_CONTROL);
     return response.status(200).json({
       address,
-      zone: zone ? { name: zone.name, fee_cents: zone.fee_cents } : null,
+      zones: zones.map(({ id, name, detail, fee_cents }) => ({
+        id,
+        name,
+        detail,
+        fee_cents,
+      })),
       min_order_cents: delivery_min_order_cents,
     });
   } catch (error) {
