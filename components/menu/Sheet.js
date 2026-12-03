@@ -35,7 +35,7 @@ export default function Sheet({ labelledBy, onClose, footer, children }) {
           </button>
         </div>
         <div className={styles.scroll}>{children}</div>
-        <footer className={styles.footer}>{footer}</footer>
+        {footer && <footer className={styles.footer}>{footer}</footer>}
       </div>
     </dialog>
   );

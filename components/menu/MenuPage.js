@@ -4,6 +4,7 @@ import { useCart } from "hooks/useCart.js";
 import CartBar from "./CartBar.js";
 import CartSheet from "./CartSheet.js";
 import CategoryNav, { sectionId } from "./CategoryNav.js";
+import CheckoutSheet from "./CheckoutSheet.js";
 import MenuHeader from "./MenuHeader.js";
 import ProductCard from "./ProductCard.js";
 import ProductSheet from "./ProductSheet.js";
@@ -13,7 +14,8 @@ const EAGER_IMAGES = 2;
 
 export default function MenuPage({ store, categories, orderingEnabled }) {
   const [openProduct, setOpenProduct] = useState(null);
-  const [isCartOpen, setIsCartOpen] = useState(false);
+  // Só uma folha da compra aberta por vez: a sacola ou o checkout.
+  const [orderSheet, setOrderSheet] = useState(null);
   const cart = useCart(store.slug, categories);
   const showCart = orderingEnabled && cart.summary.count > 0;
 
@@ -88,11 +90,24 @@ export default function MenuPage({ store, categories, orderingEnabled }) {
       )}
 
       {showCart && (
-        <CartBar summary={cart.summary} onOpen={() => setIsCartOpen(true)} />
+        <CartBar summary={cart.summary} onOpen={() => setOrderSheet("cart")} />
       )}
 
-      {orderingEnabled && isCartOpen && (
-        <CartSheet cart={cart} onClose={() => setIsCartOpen(false)} />
+      {orderingEnabled && orderSheet === "cart" && (
+        <CartSheet
+          cart={cart}
+          onCheckout={() => setOrderSheet("checkout")}
+          onClose={() => setOrderSheet(null)}
+        />
+      )}
+
+      {orderingEnabled && orderSheet === "checkout" && (
+        <CheckoutSheet
+          storeSlug={store.slug}
+          cart={cart}
+          onBack={() => setOrderSheet("cart")}
+          onClose={() => setOrderSheet(null)}
+        />
       )}
 
       <footer className={styles.footer}>

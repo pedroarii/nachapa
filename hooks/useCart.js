@@ -53,5 +53,6 @@ export function useCart(storeSlug, categories) {
       setCart((current) => addToCart(current, product, item)),
     setQuantity: (key, quantity) =>
       setCart((current) => setLineQuantity(current, key, quantity)),
+    clear: () => setCart([]),
   };
 }

@@ -5,13 +5,17 @@ import Sheet from "./Sheet.js";
 import Stepper from "./Stepper.js";
 import styles from "./sheet.module.css";
 
-export default function CartSheet({ cart, onClose }) {
+export default function CartSheet({ cart, onCheckout, onClose }) {
   const { lines, summary } = cart;
 
   const footer = (
     <>
-      <p className={styles.status}>Pagamento por PIX chegando em breve.</p>
-      <button type="button" className={styles.add} disabled>
+      <button
+        type="button"
+        className={styles.add}
+        disabled={lines.length === 0}
+        onClick={onCheckout}
+      >
         <span>Finalizar pedido</span>
         <span>{formatPrice(summary.totalCents)}</span>
       </button>
