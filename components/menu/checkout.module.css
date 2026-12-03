@@ -1,0 +1,328 @@
+/* Checkout: blocos separados por faixas cinzas, como os grupos de opções da montagem do lanche. */
+
+.back {
+  margin-bottom: 0.35rem;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--red);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.form {
+  margin-top: 0.75rem;
+}
+
+.section {
+  margin: 0 -1rem;
+  padding: 0 1rem 1.25rem;
+}
+
+.sectionTitle {
+  margin: 0 -1rem 0.85rem;
+  padding: 0.65rem 1rem;
+  background: var(--page);
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.row {
+  display: grid;
+  gap: 0 0.75rem;
+}
+
+@media (min-width: 30rem) {
+  .row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .row > .narrow {
+    max-width: 8rem;
+  }
+
+  .row:has(> .narrow) {
+    grid-template-columns: auto 1fr;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.85rem;
+}
+
+.label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.optional {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  transition:
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+
+.input:focus-visible {
+  border-color: var(--red);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--red-soft);
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--red);
+  background: #fffafa;
+}
+
+.hint {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.error {
+  color: var(--red);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Entrega ou retirada: dois botões grandes lado a lado. */
+.toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.toggleOption {
+  position: relative;
+}
+
+.toggleOption input {
+  position: absolute;
+  opacity: 0;
+}
+
+.toggleOption span {
+  display: grid;
+  place-items: center;
+  min-height: 3.25rem;
+  padding: 0.5rem;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 10px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast),
+    background-color var(--duration-fast),
+    color var(--duration-fast);
+}
+
+.toggleOption:hover span {
+  border-color: var(--red);
+}
+
+.toggleOption input:checked + span {
+  border-color: var(--red);
+  background: var(--red);
+  color: #fff;
+}
+
+.toggleOption input:focus-visible + span {
+  outline: 3px solid var(--red-soft);
+  outline-offset: 2px;
+}
+
+.delivery {
+  margin-top: 1rem;
+  animation: reveal var(--duration-normal) var(--ease-out);
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-0.35rem);
+  }
+}
+
+.place {
+  margin: -0.35rem 0 0.85rem;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+/* Bairro encontrado pelo CEP: a taxa aparece em destaque. */
+.zoneFound {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0.9rem;
+  border-left: 4px solid var(--red);
+  border-radius: 0 8px 8px 0;
+  background: var(--red-soft);
+  font-weight: 700;
+}
+
+.zones {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.zoneOption {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.radio {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--red);
+}
+
+.zoneName {
+  flex: 1;
+}
+
+.zoneFee {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.callout {
+  padding: 0.85rem 1rem;
+  border: 1.5px dashed var(--yellow-strong);
+  border-radius: var(--radius-card);
+  background: var(--yellow-soft);
+}
+
+.linkButton {
+  margin-top: 0.6rem;
+  padding: 0.35rem 0;
+  border: 0;
+  background: none;
+  color: var(--red);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.summary {
+  margin: 0;
+  padding-top: 0.25rem;
+}
+
+.summary > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.3rem 0;
+  color: var(--ink-soft);
+}
+
+.summary dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary > .summaryTotal {
+  margin-top: 0.4rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.submitError {
+  flex-basis: 100%;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: var(--red-soft);
+  color: var(--red-deep);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* Pedido recebido. */
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 0 1.5rem;
+  text-align: center;
+}
+
+.doneBadge {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  font-size: 2rem;
+  font-weight: 800;
+  animation: pop var(--duration-normal) var(--ease-out);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.doneText {
+  max-width: 24rem;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
+.done > button {
+  flex: none;
+  width: 100%;
+  margin-top: 0.5rem;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .delivery,
+  .doneBadge {
+    animation: none;
+  }
+}
