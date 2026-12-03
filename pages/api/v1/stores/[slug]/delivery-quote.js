@@ -17,11 +17,16 @@ export default async function deliveryQuote(request, response) {
       request.query.slug,
     );
     const address = await cep.lookup(request.query.cep);
-    const zones = await delivery.findZones(id, address);
+    const matches = await delivery.findZones(id, address);
+    // Os Correios às vezes escrevem o bairro de outro jeito. Em vez de recusar
+    // a entrega, o cliente escolhe o bairro dele na lista da loja.
+    const matched = matches.length > 0;
+    const zones = matched ? matches : await delivery.listZones(id);
 
     response.setHeader("Cache-Control", CACHE_CONTROL);
     return response.status(200).json({
       address,
+      matched,
       zones: zones.map(({ id, name, detail, fee_cents }) => ({
         id,
         name,

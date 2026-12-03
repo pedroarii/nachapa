@@ -5,7 +5,10 @@ import store from "models/store.js";
 import handler from "pages/api/v1/stores/[slug]/delivery-quote.js";
 
 jest.mock("infra/cep.js", () => ({ lookup: jest.fn() }));
-jest.mock("models/delivery.js", () => ({ findZones: jest.fn() }));
+jest.mock("models/delivery.js", () => ({
+  findZones: jest.fn(),
+  listZones: jest.fn(),
+}));
 jest.mock("models/store.js", () => ({ findOneBySlug: jest.fn() }));
 
 const address = {
@@ -80,8 +83,10 @@ describe("GET /api/v1/stores/[slug]/delivery-quote", () => {
     expect(cep.lookup).toHaveBeenCalledWith("74210-010");
     expect(delivery.findZones).toHaveBeenCalledWith("store-id", address);
     expect(response.statusCode).toBe(200);
+    expect(delivery.listZones).not.toHaveBeenCalled();
     expect(response.body).toEqual({
       address,
+      matched: true,
       zones: [
         {
           id: "z1",
@@ -101,13 +106,34 @@ describe("GET /api/v1/stores/[slug]/delivery-quote", () => {
     expect(response.headers["Cache-Control"]).toMatch(/s-maxage=\d+/);
   });
 
-  test("returns no zones when the store does not deliver there", async () => {
+  test("lists every zone for the customer to choose when the neighborhood does not match", async () => {
     delivery.findZones.mockResolvedValue([]);
+    delivery.listZones.mockResolvedValue([
+      { id: "z1", name: "Água Branca", detail: "", fee_cents: 400 },
+      { id: "z2", name: "Vila Morais", detail: "", fee_cents: 1000 },
+    ]);
 
     const response = await get({ cep: "74210010" });
 
+    expect(delivery.listZones).toHaveBeenCalledWith("store-id");
     expect(response.statusCode).toBe(200);
-    expect(response.body.zones).toEqual([]);
+    expect(response.body).toMatchObject({
+      address,
+      matched: false,
+      zones: [
+        { id: "z1", name: "Água Branca", detail: "", fee_cents: 400 },
+        { id: "z2", name: "Vila Morais", detail: "", fee_cents: 1000 },
+      ],
+    });
+  });
+
+  test("returns an empty list when the store has no delivery zones", async () => {
+    delivery.findZones.mockResolvedValue([]);
+    delivery.listZones.mockResolvedValue([]);
+
+    const response = await get({ cep: "74210010" });
+
+    expect(response.body).toMatchObject({ matched: false, zones: [] });
   });
 
   test("returns 400 for an invalid CEP", async () => {
