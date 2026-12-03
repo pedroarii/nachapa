@@ -38,6 +38,29 @@ describe("delivery.createZone", () => {
     });
   });
 
+  test("starts without a detail", async () => {
+    const zone = await delivery.createZone(storeA.id, bueno);
+
+    expect(zone.detail).toBe("");
+  });
+
+  test("accepts the same neighborhood with different details", async () => {
+    await delivery.createZone(storeA.id, {
+      ...bueno,
+      detail: "até a quadra 90",
+    });
+
+    await expect(
+      delivery.createZone(storeA.id, {
+        ...bueno,
+        detail: "depois da quadra 90",
+      }),
+    ).resolves.toMatchObject({ detail: "depois da quadra 90" });
+    await expect(
+      delivery.createZone(storeA.id, { ...bueno, detail: " até a quadra 90 " }),
+    ).rejects.toThrow("Esse bairro já está na área de entrega.");
+  });
+
   test("rejects the same neighborhood twice in the same city", async () => {
     await delivery.createZone(storeA.id, bueno);
 
@@ -53,6 +76,10 @@ describe("delivery.createZone", () => {
   test.each([
     [{ name: " " }, "Informe o nome do bairro."],
     [{ city: "" }, "Informe a cidade."],
+    [
+      { detail: "x".repeat(61) },
+      "O detalhe do bairro tem no máximo 60 letras.",
+    ],
     [{ state: "Goiás" }, "Informe a UF com 2 letras."],
     [
       { feeCents: -1 },
@@ -72,7 +99,7 @@ describe("delivery.createZone", () => {
   });
 });
 
-describe("delivery.findZone", () => {
+describe("delivery.findZones", () => {
   test("matches the neighborhood ignoring accents and abbreviations", async () => {
     await delivery.createZone(storeA.id, {
       ...bueno,
@@ -80,36 +107,82 @@ describe("delivery.findZone", () => {
       feeCents: 700,
     });
 
-    const zone = await delivery.findZone(storeA.id, {
+    const zones = await delivery.findZones(storeA.id, {
       neighborhood: "Jd. America",
       city: "goiania",
     });
 
-    expect(zone).toMatchObject({ name: "Jardim América", fee_cents: 700 });
+    expect(zones).toMatchObject([{ name: "Jardim América", fee_cents: 700 }]);
   });
 
-  test("returns null for another city, another store or an inactive zone", async () => {
+  test("matches the Correios name of a neighborhood the owner wrote differently", async () => {
+    await delivery.createZone(storeA.id, {
+      ...bueno,
+      name: "Aruanã 1",
+      feeCents: 400,
+    });
+
+    const zones = await delivery.findZones(storeA.id, {
+      neighborhood: "Conjunto Residencial Aruanã I",
+      city: "Goiânia",
+    });
+
+    expect(zones).toMatchObject([{ name: "Aruanã 1", fee_cents: 400 }]);
+  });
+
+  test("returns every part of a neighborhood split by the owner, cheapest first", async () => {
+    const novoMundo = { ...bueno, name: "Jardim Novo Mundo" };
+    await delivery.createZone(storeA.id, {
+      ...novoMundo,
+      detail: "depois da quadra 90",
+      feeCents: 1000,
+    });
+    await delivery.createZone(storeA.id, {
+      ...novoMundo,
+      detail: "até a quadra 90",
+      feeCents: 500,
+    });
+
+    const zones = await delivery.findZones(storeA.id, {
+      neighborhood: "Jardim Novo Mundo",
+      city: "Goiânia",
+    });
+
+    expect(zones).toMatchObject([
+      { name: "Jardim Novo Mundo", detail: "até a quadra 90", fee_cents: 500 },
+      {
+        name: "Jardim Novo Mundo",
+        detail: "depois da quadra 90",
+        fee_cents: 1000,
+      },
+    ]);
+  });
+
+  test("returns nothing for another city, another store or an inactive zone", async () => {
     const zone = await delivery.createZone(storeA.id, bueno);
     const address = { neighborhood: "Setor Bueno", city: "Goiânia" };
 
     expect(
-      await delivery.findZone(storeA.id, { ...address, city: "Anápolis" }),
-    ).toBeNull();
-    expect(await delivery.findZone(storeB.id, address)).toBeNull();
+      await delivery.findZones(storeA.id, { ...address, city: "Anápolis" }),
+    ).toEqual([]);
+    expect(await delivery.findZones(storeB.id, address)).toEqual([]);
 
     await database.query({
       text: "UPDATE delivery_zones SET is_active = false WHERE id = $1;",
       values: [zone.id],
     });
-    expect(await delivery.findZone(storeA.id, address)).toBeNull();
+    expect(await delivery.findZones(storeA.id, address)).toEqual([]);
   });
 
-  test("returns null when the CEP has no neighborhood", async () => {
+  test("returns nothing when the CEP has no neighborhood", async () => {
     await delivery.createZone(storeA.id, bueno);
 
     expect(
-      await delivery.findZone(storeA.id, { neighborhood: "", city: "Goiânia" }),
-    ).toBeNull();
+      await delivery.findZones(storeA.id, {
+        neighborhood: "",
+        city: "Goiânia",
+      }),
+    ).toEqual([]);
   });
 });
 

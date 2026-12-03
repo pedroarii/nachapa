@@ -5,7 +5,7 @@ import store from "models/store.js";
 import handler from "pages/api/v1/stores/[slug]/delivery-quote.js";
 
 jest.mock("infra/cep.js", () => ({ lookup: jest.fn() }));
-jest.mock("models/delivery.js", () => ({ findZone: jest.fn() }));
+jest.mock("models/delivery.js", () => ({ findZones: jest.fn() }));
 jest.mock("models/store.js", () => ({ findOneBySlug: jest.fn() }));
 
 const address = {
@@ -55,34 +55,59 @@ beforeEach(() => {
 });
 
 describe("GET /api/v1/stores/[slug]/delivery-quote", () => {
-  test("returns the address, the zone fee and the minimum order", async () => {
-    delivery.findZone.mockResolvedValue({
-      id: "z1",
-      name: "Setor Bueno",
-      fee_cents: 500,
-      store_id: "store-id",
-    });
+  test("returns the address, the zone fees and the minimum order", async () => {
+    delivery.findZones.mockResolvedValue([
+      {
+        id: "z1",
+        name: "Jardim Novo Mundo",
+        detail: "até a quadra 90",
+        city: "Goiânia",
+        fee_cents: 500,
+        is_active: true,
+      },
+      {
+        id: "z2",
+        name: "Jardim Novo Mundo",
+        detail: "depois da quadra 90",
+        city: "Goiânia",
+        fee_cents: 1000,
+        is_active: true,
+      },
+    ]);
 
     const response = await get({ cep: "74210-010" });
 
     expect(cep.lookup).toHaveBeenCalledWith("74210-010");
-    expect(delivery.findZone).toHaveBeenCalledWith("store-id", address);
+    expect(delivery.findZones).toHaveBeenCalledWith("store-id", address);
     expect(response.statusCode).toBe(200);
     expect(response.body).toEqual({
       address,
-      zone: { name: "Setor Bueno", fee_cents: 500 },
+      zones: [
+        {
+          id: "z1",
+          name: "Jardim Novo Mundo",
+          detail: "até a quadra 90",
+          fee_cents: 500,
+        },
+        {
+          id: "z2",
+          name: "Jardim Novo Mundo",
+          detail: "depois da quadra 90",
+          fee_cents: 1000,
+        },
+      ],
       min_order_cents: 3000,
     });
     expect(response.headers["Cache-Control"]).toMatch(/s-maxage=\d+/);
   });
 
-  test("returns zone null when the store does not deliver there", async () => {
-    delivery.findZone.mockResolvedValue(null);
+  test("returns no zones when the store does not deliver there", async () => {
+    delivery.findZones.mockResolvedValue([]);
 
     const response = await get({ cep: "74210010" });
 
     expect(response.statusCode).toBe(200);
-    expect(response.body.zone).toBeNull();
+    expect(response.body.zones).toEqual([]);
   });
 
   test("returns 400 for an invalid CEP", async () => {
