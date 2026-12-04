@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useDeliveryQuote } from "hooks/useDeliveryQuote.js";
+import { useOrderStatus } from "hooks/useOrderStatus.js";
 import {
   checkoutTotals,
   formatPhone,
@@ -10,7 +11,7 @@ import {
 import { formatCpf } from "lib/cpf.js";
 import { formatPrice } from "lib/format.js";
 import DeliveryFields from "./DeliveryFields.js";
-import PixPayment from "./PixPayment.js";
+import PixPayment, { PaymentConfirmed } from "./PixPayment.js";
 import Sheet from "./Sheet.js";
 import sheetStyles from "./sheet.module.css";
 import styles from "./checkout.module.css";
@@ -77,6 +78,8 @@ function Summary({ totals, fulfillment }) {
 }
 
 function Confirmation({ storeSlug, order, onClose }) {
+  const status = useOrderStatus(storeSlug, order.id, order.status);
+
   return (
     <div className={styles.done}>
       <p className={styles.doneBadge} aria-hidden="true">
@@ -91,7 +94,11 @@ function Confirmation({ storeSlug, order, onClose }) {
           ? `, com entrega no ${order.delivery_zone_name}.`
           : ", para retirar no balcão."}
       </p>
-      <PixPayment storeSlug={storeSlug} orderId={order.id} />
+      {status === "pending_payment" ? (
+        <PixPayment storeSlug={storeSlug} orderId={order.id} />
+      ) : (
+        <PaymentConfirmed number={order.number} />
+      )}
       <button type="button" className={sheetStyles.add} onClick={onClose}>
         <span>Voltar ao cardápio</span>
       </button>

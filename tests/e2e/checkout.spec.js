@@ -174,6 +174,36 @@ test.describe("pagamento por PIX", () => {
     );
   });
 
+  test("avisa quando o pagamento cai", async ({ page }) => {
+    let paid = false;
+    await page.route(
+      new RegExp(`/api/v1/stores/${STORE_SLUG}/orders/[0-9a-f-]+$`),
+      async (route) => {
+        const response = await route.fetch();
+        const order = await response.json();
+        return route.fulfill({
+          json: { ...order, status: paid ? "paid" : order.status },
+        });
+      },
+    );
+    await addBatataAndCheckout(page);
+    await fillCustomer(page);
+    await page.getByRole("radio", { name: "Retirar no balcão" }).check();
+    await placeOrder(page, "R$ 15,00");
+    await expect(
+      page.getByRole("img", { name: "QR Code do PIX" }),
+    ).toBeVisible();
+
+    paid = true;
+
+    await expect(page.getByText("Pagamento confirmado")).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(
+      page.getByRole("img", { name: "QR Code do PIX" }),
+    ).toBeHidden();
+  });
+
   test("deixa tentar de novo quando o PIX não carrega", async ({ page }) => {
     await page.unrouteAll();
     await fakePix(page, [

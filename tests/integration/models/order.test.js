@@ -1,5 +1,5 @@
 import database from "infra/database.js";
-import { ValidationError } from "infra/errors.js";
+import { NotFoundError, ValidationError } from "infra/errors.js";
 import delivery from "models/delivery.js";
 import menu from "models/menu.js";
 import order from "models/order.js";
@@ -358,5 +358,37 @@ describe("order.create", () => {
     ])("invalid input %p", (fields, message) =>
       expectRejected(pickupOrder(fields), message),
     );
+  });
+});
+
+describe("order.findStatus", () => {
+  test("returns only the number and the status of the store's order", async () => {
+    const created = await order.create(storeA.id, pickupOrder());
+
+    const found = await order.findStatus(storeA.id, created.id);
+
+    expect(found).toEqual({
+      id: created.id,
+      number: 1,
+      status: "pending_payment",
+    });
+  });
+
+  test.each([
+    ["an order from another store", (created) => [storeB.id, created.id]],
+    ["an id that is not a uuid", () => [storeA.id, "nao-e-uuid"]],
+    [
+      "an order that does not exist",
+      () => [storeA.id, "00000000-0000-0000-0000-000000000000"],
+    ],
+  ])("does not find %s", async (_, args) => {
+    const created = await order.create(storeA.id, pickupOrder());
+
+    const error = await order
+      .findStatus(...args(created))
+      .catch((caught) => caught);
+
+    expect(error).toBeInstanceOf(NotFoundError);
+    expect(error.message).toBe("Pedido não encontrado.");
   });
 });
