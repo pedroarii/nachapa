@@ -48,6 +48,29 @@ async function fakeQuote(page, { neighborhood, matched }) {
   );
 }
 
+const PIX = {
+  payload: "00020101021226820014br.gov.bcb.pix2560pix.asaas.com/qr/teste",
+  // PNG de 1×1 pixel: o teste confere que a imagem aparece, não o desenho.
+  encoded_image:
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  expires_at: "2026-12-04 23:59:59",
+};
+
+// O PIX de verdade depende do sandbox do Asaas; aqui as respostas são
+// simuladas, uma por chamada, e a última se repete.
+async function fakePix(page, responses = [{ json: PIX }]) {
+  let call = 0;
+  await page.route(`**/api/v1/stores/${STORE_SLUG}/orders/*/pix`, (route) => {
+    const response = responses[Math.min(call, responses.length - 1)];
+    call += 1;
+    return route.fulfill(response);
+  });
+}
+
+test.beforeEach(async ({ page }) => {
+  await fakePix(page);
+});
+
 async function addBatataAndCheckout(page) {
   await page.goto("/");
   await page
@@ -126,4 +149,52 @@ test("CEP com bairro fora da lista deixa o cliente escolher o bairro", async ({
   await expect(
     page.getByText("Total de R$ 22,00, com entrega no Vila Galvão."),
   ).toBeVisible();
+});
+
+test.describe("pagamento por PIX", () => {
+  test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+
+  test("mostra o QR Code e copia o código do PIX", async ({ page }) => {
+    await addBatataAndCheckout(page);
+    await fillCustomer(page);
+    await page.getByRole("radio", { name: "Retirar no balcão" }).check();
+    await placeOrder(page, "R$ 15,00");
+
+    await expect(
+      page.getByRole("img", { name: "QR Code do PIX" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("PIX copia e cola")).toHaveValue(PIX.payload);
+    await expect(page.getByText("Pague até 04/12 às 23:59")).toBeVisible();
+
+    await page.getByRole("button", { name: "Copiar código" }).click();
+
+    await expect(page.getByRole("button", { name: "Copiado!" })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      PIX.payload,
+    );
+  });
+
+  test("deixa tentar de novo quando o PIX não carrega", async ({ page }) => {
+    await page.unrouteAll();
+    await fakePix(page, [
+      {
+        status: 502,
+        json: { error: "Não foi possível gerar o PIX agora. Tente de novo." },
+      },
+      { json: PIX },
+    ]);
+    await addBatataAndCheckout(page);
+    await fillCustomer(page);
+    await page.getByRole("radio", { name: "Retirar no balcão" }).check();
+    await placeOrder(page, "R$ 15,00");
+
+    await expect(
+      page.getByText("Não foi possível gerar o PIX agora. Tente de novo."),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Tentar de novo" }).click();
+
+    await expect(
+      page.getByRole("img", { name: "QR Code do PIX" }),
+    ).toBeVisible();
+  });
 });

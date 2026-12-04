@@ -10,6 +10,7 @@ import {
 import { formatCpf } from "lib/cpf.js";
 import { formatPrice } from "lib/format.js";
 import DeliveryFields from "./DeliveryFields.js";
+import PixPayment from "./PixPayment.js";
 import Sheet from "./Sheet.js";
 import sheetStyles from "./sheet.module.css";
 import styles from "./checkout.module.css";
@@ -75,7 +76,7 @@ function Summary({ totals, fulfillment }) {
   );
 }
 
-function Confirmation({ order, onClose }) {
+function Confirmation({ storeSlug, order, onClose }) {
   return (
     <div className={styles.done}>
       <p className={styles.doneBadge} aria-hidden="true">
@@ -90,9 +91,7 @@ function Confirmation({ order, onClose }) {
           ? `, com entrega no ${order.delivery_zone_name}.`
           : ", para retirar no balcão."}
       </p>
-      <p className={styles.doneText}>
-        O pagamento por PIX vai aparecer aqui no próximo passo.
-      </p>
+      <PixPayment storeSlug={storeSlug} orderId={order.id} />
       <button type="button" className={sheetStyles.add} onClick={onClose}>
         <span>Voltar ao cardápio</span>
       </button>
@@ -172,7 +171,7 @@ export default function CheckoutSheet({ storeSlug, cart, onBack, onClose }) {
   if (order) {
     return (
       <Sheet labelledBy="checkout-titulo" onClose={onClose}>
-        <Confirmation order={order} onClose={onClose} />
+        <Confirmation storeSlug={storeSlug} order={order} onClose={onClose} />
       </Sheet>
     );
   }
