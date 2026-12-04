@@ -1,6 +1,11 @@
 name: Automated Tests
 
-on: pull_request
+# No main também: o cache do navegador só é compartilhado com os PRs quando é
+# criado no main.
+on:
+  pull_request:
+  push:
+    branches: [main]
 
 jobs:
   jest:
