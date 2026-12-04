@@ -16,8 +16,9 @@
     "lint:fix": "prettier --write .",
     "test": "npm run services:up && concurrently -n next,jest --hide next -k -s command-jest \"next dev\" \"jest --runInBand --verbose\"",
     "test:watch": "jest --watchAll --runInBand --verbose",
-    "test:unit": "jest tests/unit --coverage --collectCoverageFrom=infra/**/*.js --collectCoverageFrom=pages/api/**/*.js --collectCoverageFrom=pages/index.js --collectCoverageFrom=lib/**/*.js --collectCoverageFrom=!infra/migrator.js --collectCoverageFrom=!infra/migrations/** --collectCoverageFrom=!infra/scripts/**",
-    "test:e2e": "playwright test"
+    "test:unit": "jest tests/unit --coverage --collectCoverageFrom=infra/**/*.js --collectCoverageFrom=pages/api/**/*.js --collectCoverageFrom=pages/index.js --collectCoverageFrom=lib/**/*.js --collectCoverageFrom=!infra/migrator.js --collectCoverageFrom=!infra/migrations/** --collectCoverageFrom=!infra/scripts/** --collectCoverageFrom=!lib/auth.js --collectCoverageFrom=!lib/auth-client.js --collectCoverageFrom=!lib/staff.js --collectCoverageFrom=!pages/api/auth/**",
+    "test:e2e": "playwright test",
+    "users:create": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.development infra/scripts/create-user.js"
   },
   "repository": {
     "type": "git",
@@ -31,6 +32,7 @@
   },
   "homepage": "https://github.com/pedroarii/nachapa#readme",
   "dependencies": {
+    "better-auth": "^1.7.29",
     "next": "^16.4.6",
     "node-pg-migrate": "^9.0.0",
     "pg": "^8.23.1",

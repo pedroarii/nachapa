@@ -1,0 +1,155 @@
+/* Painel da Chapa: fundo escuro e letras grandes, para ler de longe na cozinha. */
+
+.loginPage,
+.board {
+  min-height: 100dvh;
+  background: #16181b;
+  color: #f4f4f5;
+}
+
+.loginPage {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.loginCard {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: min(24rem, 100%);
+  padding: 2rem 1.5rem;
+  border-top: 6px solid var(--red);
+  border-radius: 12px;
+  background: #22252a;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 35%);
+}
+
+.kicker {
+  color: var(--yellow);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.loginTitle {
+  margin-bottom: 0.5rem;
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.input {
+  min-height: 3rem;
+  padding: 0 0.85rem;
+  border: 1px solid #3a3f46;
+  border-radius: 8px;
+  background: #16181b;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.input:focus-visible {
+  border-color: var(--yellow);
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(255 232 26 / 25%);
+}
+
+.error {
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: rgb(179 18 15 / 25%);
+  color: #fecaca;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.primary {
+  min-height: 3rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--red);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color var(--duration-fast);
+}
+
+.primary:hover {
+  background: #d0201c;
+}
+
+.primary:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.primary:focus-visible,
+.ghost:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.25rem;
+  border-bottom: 1px solid #2c3036;
+  background: #1d2024;
+  color: #f4f4f5;
+}
+
+.storeName {
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #a1a1aa;
+  font-size: var(--text-sm);
+}
+
+.ghost {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid #3a3f46;
+  border-radius: 8px;
+  background: transparent;
+  color: #f4f4f5;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ghost:hover {
+  border-color: #71717a;
+}
+
+.board {
+  padding: 1.25rem;
+}
+
+.empty {
+  padding: 4rem 1rem;
+  color: #71717a;
+  font-size: var(--text-lg);
+  text-align: center;
+}

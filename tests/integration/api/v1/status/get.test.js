@@ -18,7 +18,10 @@ describe("GET /api/v1/status", () => {
     expect(database.version).toMatch(/^\d+\.\d+/);
     expect(Number.isInteger(database.max_connections)).toBe(true);
     expect(database.max_connections).toBeGreaterThan(0);
-    expect(database.opened_connections).toBe(1);
+    // A conexão desta consulta mais, no máximo, as 3 do pool do login
+    // (lib/auth.js); qualquer coisa acima disso é conexão vazando.
+    expect(database.opened_connections).toBeGreaterThanOrEqual(1);
+    expect(database.opened_connections).toBeLessThanOrEqual(4);
   });
 });
 
