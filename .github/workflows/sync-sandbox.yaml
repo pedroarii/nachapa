@@ -1,0 +1,25 @@
+name: Sync Sandbox
+
+# A branch sandbox é o Preview fixo que recebe os webhooks do Asaas sandbox
+# (nachapa-git-sandbox-pedroboari.vercel.app). Ela anda junto com o main.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: sync-sandbox
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    name: Atualizar sandbox
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - run: git push --force origin HEAD:refs/heads/sandbox
