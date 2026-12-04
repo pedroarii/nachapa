@@ -1,7 +1,6 @@
 /* Painel da Chapa: fundo escuro e letras grandes, para ler de longe na cozinha. */
 
-.loginPage,
-.board {
+.loginPage {
   min-height: 100dvh;
   background: #16181b;
   color: #f4f4f5;
@@ -141,15 +140,4 @@
 
 .ghost:hover {
   border-color: #71717a;
-}
-
-.board {
-  padding: 1.25rem;
-}
-
-.empty {
-  padding: 4rem 1rem;
-  color: #71717a;
-  font-size: var(--text-lg);
-  text-align: center;
 }
