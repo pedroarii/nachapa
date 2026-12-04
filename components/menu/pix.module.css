@@ -12,6 +12,24 @@
   background: var(--page);
 }
 
+/* Pagamento caiu: a faixa verde substitui o QR Code. */
+.paid {
+  border-left: 4px solid #15803d;
+  background: #f0fdf4;
+  animation: settle var(--duration-normal) var(--ease-out);
+}
+
+.paid .title {
+  color: #166534;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
 .title {
   font-size: var(--text-lg);
   font-weight: 800;
@@ -158,7 +176,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton {
+  .skeleton,
+  .paid {
     animation: none;
   }
 }

@@ -48,6 +48,17 @@ function CopyCode({ payload }) {
   );
 }
 
+export function PaymentConfirmed({ number }) {
+  return (
+    <section className={`${styles.pix} ${styles.paid}`} role="status">
+      <h3 className={styles.title}>Pagamento confirmado</h3>
+      <p className={styles.steps}>
+        O pedido nº {number} já está na fila da chapa.
+      </p>
+    </section>
+  );
+}
+
 export default function PixPayment({ storeSlug, orderId }) {
   const pix = usePix(storeSlug, orderId);
 

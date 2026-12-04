@@ -1,5 +1,5 @@
 import database from "infra/database.js";
-import { ValidationError } from "infra/errors.js";
+import { NotFoundError, ValidationError } from "infra/errors.js";
 import { indexProducts } from "lib/cart.js";
 import { normalizeCpf } from "lib/cpf.js";
 import { itemTotalCents, validateItem } from "lib/item.js";
@@ -10,6 +10,8 @@ const MAX_LINES = 30;
 const PHONE_PATTERN = /^[0-9]{10,13}$/;
 const FULFILLMENTS = ["pickup", "delivery"];
 const CEP_PATTERN = /^\d{5}-?\d{3}$/;
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function text(value) {
   return typeof value === "string" ? value.trim() : "";
@@ -280,8 +282,24 @@ async function create(storeId, input) {
   });
 }
 
+// Só o que a tela de confirmação precisa para saber se o pagamento caiu: nada
+// de nome, telefone, CPF ou endereço.
+async function findStatus(storeId, orderId) {
+  if (typeof orderId !== "string" || !UUID_PATTERN.test(orderId)) {
+    throw new NotFoundError("Pedido não encontrado.");
+  }
+  const result = await database.query({
+    text: `SELECT id, number, status FROM orders
+            WHERE id = $1 AND store_id = $2;`,
+    values: [orderId, storeId],
+  });
+  if (result.rowCount === 0) throw new NotFoundError("Pedido não encontrado.");
+  return result.rows[0];
+}
+
 const order = {
   create,
+  findStatus,
 };
 
 export default order;
