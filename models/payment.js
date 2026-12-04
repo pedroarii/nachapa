@@ -100,8 +100,96 @@ async function createPix(storeId, orderId) {
   };
 }
 
+// Só esses avisos querem dizer que o dinheiro entrou.
+const PAID_EVENTS = new Set(["PAYMENT_CONFIRMED", "PAYMENT_RECEIVED"]);
+
+function shortText(value, maxLength) {
+  return typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= maxLength
+    ? value
+    : null;
+}
+
+function parseEvent(body) {
+  const eventId = shortText(body?.id, 100);
+  const event = shortText(body?.event, 60);
+  const paymentId = shortText(body?.payment?.id, 40);
+  if (!eventId || !event || !paymentId) return null;
+
+  return {
+    eventId,
+    event,
+    paymentId,
+    valueCents: Math.round(Number(body.payment.value) * 100),
+    externalReference: body.payment.externalReference,
+  };
+}
+
+async function lockOrderByCharge(client, paymentId) {
+  const result = await client.query({
+    text: `SELECT id, store_id, status, total_cents FROM orders
+            WHERE asaas_payment_id = $1
+              FOR UPDATE;`,
+    values: [paymentId],
+  });
+  return result.rows[0] ?? null;
+}
+
+async function recordEvent(client, parsed, target) {
+  const result = await client.query({
+    text: `INSERT INTO payment_events
+             (asaas_event_id, event, asaas_payment_id, store_id, order_id)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (asaas_event_id) DO NOTHING
+           RETURNING id;`,
+    values: [
+      parsed.eventId,
+      parsed.event,
+      parsed.paymentId,
+      target?.store_id ?? null,
+      target?.id ?? null,
+    ],
+  });
+  return result.rowCount > 0;
+}
+
+// Aviso do Asaas: guarda o evento e, se for o pagamento de um pedido que
+// espera por ele, com o valor certo, marca o pedido como pago.
+async function handleWebhook(body) {
+  const parsed = parseEvent(body);
+  if (!parsed) return { outcome: "ignored" };
+
+  return database.transaction(async (client) => {
+    const target = await lockOrderByCharge(client, parsed.paymentId);
+    const isNew = await recordEvent(client, parsed, target);
+    if (!isNew) return { outcome: "duplicate" };
+
+    const isPayment = PAID_EVENTS.has(parsed.event);
+    if (!target || !isPayment || target.status !== "pending_payment") {
+      return { outcome: "ignored" };
+    }
+    if (
+      parsed.externalReference !== target.id ||
+      parsed.valueCents !== target.total_cents
+    ) {
+      console.warn("Pagamento não confere com o pedido:", parsed.paymentId);
+      return { outcome: "mismatch" };
+    }
+
+    await client.query({
+      text: `UPDATE orders
+                SET status = 'paid', paid_at = now(), updated_at = now()
+              WHERE id = $1;`,
+      values: [target.id],
+    });
+    return { outcome: "paid" };
+  });
+}
+
 const payment = {
   createPix,
+  handleWebhook,
 };
 
 export default payment;
