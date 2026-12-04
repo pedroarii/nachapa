@@ -1,0 +1,164 @@
+/* PIX na confirmação: o QR Code em destaque e o botão de copiar logo abaixo. */
+
+.pix {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 1.25rem 1rem;
+  border-radius: var(--radius-card);
+  background: var(--page);
+}
+
+.title {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.steps {
+  max-width: 20rem;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.qr,
+.skeleton {
+  width: 13.75rem;
+  height: 13.75rem;
+  padding: 0.6rem;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--shadow-soft);
+  image-rendering: pixelated;
+}
+
+.skeleton {
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.55;
+  }
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+  text-align: left;
+}
+
+.copyLabel {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.code {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  word-break: break-all;
+  resize: none;
+}
+
+.code:focus-visible {
+  border-color: var(--red);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--red-soft);
+}
+
+.copyButton,
+.retry {
+  min-height: 3rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--red);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast),
+    transform var(--duration-fast);
+}
+
+.copyButton:hover,
+.retry:hover {
+  background: var(--red-deep);
+}
+
+.copyButton:active,
+.retry:active {
+  transform: scale(0.98);
+}
+
+.copyButton:focus-visible,
+.retry:focus-visible {
+  outline: 3px solid var(--red-soft);
+  outline-offset: 2px;
+}
+
+.copied {
+  background: #15803d;
+}
+
+.copied:hover {
+  background: #166534;
+}
+
+.retry {
+  padding: 0 1.5rem;
+}
+
+/* No celular o cliente paga no próprio aparelho: o código vem antes do QR Code. */
+.copy {
+  order: 1;
+}
+
+.qr {
+  order: 2;
+}
+
+.expiry {
+  order: 3;
+}
+
+@media (min-width: 48rem) {
+  .copy {
+    order: 3;
+  }
+}
+
+.expiry {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.hint {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.error {
+  color: var(--red-deep);
+  font-weight: 600;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
