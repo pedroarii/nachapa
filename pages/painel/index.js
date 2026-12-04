@@ -1,12 +1,18 @@
 import Head from "next/head";
 import { useRouter } from "next/router";
+import Board from "components/painel/Board.js";
 import { authClient } from "lib/auth-client.js";
 import { withStaff } from "lib/staff.js";
+import kitchen from "models/kitchen.js";
 import styles from "components/painel/painel.module.css";
 
-export const getServerSideProps = withStaff();
+export const getServerSideProps = withStaff(async (context, staff) => {
+  const orders = await kitchen.listBoard(staff.store.id);
+  // Datas viram texto para atravessar do servidor para a página.
+  return { orders: JSON.parse(JSON.stringify(orders)) };
+});
 
-export default function Painel({ staff }) {
+export default function Painel({ staff, orders }) {
   const router = useRouter();
 
   async function handleSignOut() {
@@ -36,8 +42,8 @@ export default function Painel({ staff }) {
           </button>
         </div>
       </header>
-      <main className={styles.board}>
-        <p className={styles.empty}>Os pedidos pagos vão aparecer aqui.</p>
+      <main>
+        <Board initialOrders={orders} />
       </main>
     </>
   );
